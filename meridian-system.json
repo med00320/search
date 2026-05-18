@@ -1,0 +1,134 @@
+{
+    "brand": {
+        "name": "Meridian",
+        "claim": "LITERATURA NORTEAMERICANA · SIGLOS XX Y XXI"
+    },
+    "palette": {
+        "paper": "#F4F1E8",
+        "paper2": "#EAE6DA",
+        "paper3": "#DDD8C8",
+        "ink": "#1A1A1A",
+        "ink2": "#333333",
+        "ink3": "#666666",
+        "red": "#8B2D1A",
+        "red2": "#A64B35",
+        "ochre": "#C89F5E"
+    },
+    "fonts": {
+        "display": {
+            "family": "Instrument Serif",
+            "fallback": "Georgia, serif"
+        },
+        "body": {
+            "family": "EB Garamond",
+            "fallback": "Georgia, serif"
+        },
+        "meta": {
+            "family": "Inter",
+            "fallback": "Helvetica, Arial, sans-serif"
+        }
+    },
+    "scale": {
+        "wordmark": {
+            "face": "display",
+            "size": "24pt",
+            "weight": 400,
+            "color": "ink"
+        },
+        "kicker": {
+            "face": "meta",
+            "size": "8pt",
+            "weight": 500,
+            "tracking": "0.28em",
+            "color": "red",
+            "transform": "uppercase"
+        },
+        "title": {
+            "face": "display",
+            "size": "30pt",
+            "style": "italic",
+            "color": "ink"
+        },
+        "subtitle": {
+            "face": "body",
+            "size": "11pt",
+            "style": "italic",
+            "color": "ink"
+        },
+        "byline": {
+            "face": "meta",
+            "size": "7pt",
+            "weight": 500,
+            "tracking": "0.24em",
+            "color": "red",
+            "transform": "uppercase"
+        },
+        "bio": {
+            "face": "body",
+            "size": "9pt",
+            "style": "italic",
+            "color": "ink3"
+        },
+        "body": {
+            "face": "body",
+            "size": "10.5pt",
+            "line": 15,
+            "color": "ink",
+            "align": "justify"
+        },
+        "intertitle": {
+            "face": "body",
+            "size": "9pt",
+            "variant": "small-caps",
+            "color": "red"
+        },
+        "quote": {
+            "face": "body",
+            "size": "10.5pt",
+            "style": "italic",
+            "color": "ink",
+            "borderLeft": "1.8pt solid ochre",
+            "paddingLeft": "12pt"
+        },
+        "folio": {
+            "face": "meta",
+            "size": "6.5pt",
+            "tracking": "0.22em",
+            "color": "ink"
+        }
+    },
+    "elements": {
+        "rule": {
+            "width": "18mm",
+            "height": "0.5pt",
+            "color": "ochre",
+            "margin": "2.5rem auto"
+        },
+        "separator": {
+            "content": "· · ·",
+            "color": "ochre",
+            "align": "center",
+            "margin": "1.8rem 0"
+        },
+        "diamond": {
+            "content": "◆",
+            "color": "red",
+            "align": "center",
+            "margin": "2rem 0"
+        },
+        "dropcap": {
+            "face": "display",
+            "size": "48pt",
+            "lines": 3,
+            "color": "ink",
+            "float": "left",
+            "marginRight": "6pt",
+            "lineHeight": "0.85"
+        }
+    },
+    "layout": {
+        "textBox": "120mm",
+        "pageMargin": "18mm",
+        "baseline": "15pt"
+    }
+}

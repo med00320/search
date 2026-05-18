@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Meridian · Sintetizador editorial A5</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+  rel="stylesheet"
+/>
+
+<!-- Bloquea drag/drop a nivel window ANTES de cargar nada — heredado del v2-fix -->
+<script>
+(function () {
+  var prevent = function (e) { e.preventDefault(); };
+  ['dragenter','dragover','dragleave','drop'].forEach(function (ev) {
+    window.addEventListener(ev, prevent, false);
+  });
+})();
+</script>
+
+<!-- pdf.js (build UMD, compatible con file://) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
+
+<!-- mammoth para .docx → texto -->
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body class="app">
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header class="app-header" data-screen-label="Header">
+  <div class="hdr-left">
+    <div class="wordmark">Meridian</div>
+    <div class="claim">SINTETIZADOR EDITORIAL · A5 · v3</div>
+  </div>
+  <div class="hdr-right">
+    <span class="claude-badge" id="claudeBadge" title="Pulsa para configurar la IA">IA · comprobando…</span>
+    <button class="hdr-btn ghost" id="btnReset">Reiniciar</button>
+    <button class="hdr-btn" id="btnPrint" disabled>Imprimir A5</button>
+  </div>
+</header>
+
+<!-- ============================================================
+     WORKSPACE
+     ============================================================ -->
+<div class="workspace">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" data-screen-label="Sidebar · Fuentes">
+    <section class="side-block">
+      <h2 class="kicker">Fuentes del corpus</h2>
+      <p class="helper">Arrastra PDFs, DOCX o TXT. Cuantos más cruces, mejor la síntesis.</p>
+
+      <label class="dropzone" id="dropzone" tabindex="0">
+        <input id="fileInput" type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain" multiple hidden />
+        <strong>Arrastra archivos</strong>
+        <span>o pulsa para elegir</span>
+        <em class="dz-formats">PDF · DOCX · TXT</em>
+      </label>
+
+      <details class="paste-block">
+        <summary>O pega texto plano…</summary>
+        <textarea id="pasteText" rows="5" placeholder="Pega aquí cualquier texto que no esté en archivo (cita, fragmento, nota de lectura…)"></textarea>
+        <button type="button" class="btn small" id="btnAddPaste">Añadir al corpus</button>
+      </details>
+
+      <div class="corpus-stats" id="corpusStats">
+        <div class="stat"><span class="stat-num" id="statSources">0</span><span class="stat-lbl">fuentes</span></div>
+        <div class="stat"><span class="stat-num" id="statPages">0</span><span class="stat-lbl">páginas</span></div>
+        <div class="stat"><span class="stat-num" id="statWords">0</span><span class="stat-lbl">palabras</span></div>
+      </div>
+
+      <ul class="source-list" id="sourceList"></ul>
+    </section>
+
+    <section class="side-block">
+      <h2 class="kicker">Metadatos de la edición</h2>
+      <div class="field">
+        <label for="metaTitle">Título</label>
+        <input id="metaTitle" type="text" placeholder="La rojez vespertina" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="metaIssue">N.º</label>
+          <input id="metaIssue" type="text" placeholder="07" />
+        </div>
+        <div class="field">
+          <label for="metaYear">Año</label>
+          <input id="metaYear" type="text" placeholder="2026" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="metaDate">Fecha · etiqueta</label>
+        <input id="metaDate" type="text" placeholder="Mayo 2026" />
+      </div>
+      <div class="field">
+        <label for="metaAuthor">Redacción Meridian</label>
+        <input id="metaAuthor" type="text" placeholder="Elena Vidal-Montalbán" />
+      </div>
+    </section>
+
+    <section class="side-block log-block">
+      <h2 class="kicker">Registro</h2>
+      <div class="log" id="logBox">
+        <div class="log-line ok">› Esperando fuentes…</div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="investigacion">Investigación</button>
+      <button class="tab" data-tab="corpus">Corpus</button>
+      <button class="tab" data-tab="esquema">Esquema</button>
+      <button class="tab" data-tab="composicion">Composición</button>
+      <button class="tab" data-tab="maqueta">Maqueta A5</button>
+    </nav>
+
+    <!-- TAB INVESTIGACIÓN -->
+    <section class="tab-panel active" id="tab-investigacion" data-screen-label="Tab · Investigación">
+      <div class="panel-head">
+        <div>
+          <h2 class="display-h2">Investigación profunda</h2>
+          <p class="helper">Búsqueda paralela en Consensus, Perplexity, Semantic Scholar y OpenAlex. Selecciona los resultados que te interesen y se incorporan al corpus.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" id="btnResearchKeys">Claves API</button>
+          <button type="button" class="btn primary" id="btnResearchRun">Buscar</button>
+        </div>
+      </div>
+
+      <div class="research-controls">
+        <div class="field">
+          <label for="researchQuery">Tema o pregunta de investigación</label>
+          <textarea id="researchQuery" rows="2" placeholder="ej. la influencia de la cábala en la poética de Cormac McCarthy"></textarea>
+        </div>
+        <div class="research-engines">
+          <span class="kicker-mini">Motores</span>
+          <label><input type="checkbox" class="engine-chk" value="llm" checked /> IA local <span class="engine-hint">(usa tu modelo configurado · Ollama, Claude…)</span></label>
+          <label><input type="checkbox" class="engine-chk" value="openalex" checked /> OpenAlex</label>
+          <label><input type="checkbox" class="engine-chk" value="perplexity" /> Perplexity <span class="engine-hint">(necesita clave)</span></label>
+          <label><input type="checkbox" class="engine-chk" value="s2" /> Semantic Scholar <span class="engine-hint">(suele caer por CORS desde file://)</span></label>
+          <label><input type="checkbox" class="engine-chk" value="consensus" /> Consensus <span class="engine-hint">(necesita clave de API)</span></label>
+        </div>
+      </div>
+
+      <div id="researchReports" class="research-reports"></div>
+
+      <div id="researchResults" class="research-results">
+        <div class="empty-state">
+          <div class="empty-mark">◆</div>
+          <h3>Sin búsquedas todavía</h3>
+          <p>Escribe un tema y pulsa <em>Buscar</em>. La primera vez tendrás que configurar las claves de Consensus y Perplexity.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB CORPUS -->
+    <section class="tab-panel" id="tab-corpus" data-screen-label="Tab · Corpus">
+      <div class="panel-head">
+        <div>
+          <h2 class="display-h2">Corpus cargado</h2>
+          <p class="helper">Una vez tengas al menos una fuente, pulsa <em>Analizar corpus</em>. La IA leerá el material y propondrá un esquema editorial.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn primary" id="btnAnalyze" disabled>Analizar corpus</button>
+        </div>
+      </div>
+
+      <div class="corpus-grid" id="corpusGrid">
+        <div class="empty-state">
+          <div class="empty-mark">◆</div>
+          <h3>Corpus vacío</h3>
+          <p>Carga al menos un archivo en la barra lateral.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB ESQUEMA -->
+    <section class="tab-panel" id="tab-esquema" data-screen-label="Tab · Esquema">
+      <div class="panel-head">
+        <div>
+          <h2 class="display-h2">Esquema editorial propuesto</h2>
+          <p class="helper">Esquema generado por la IA a partir del corpus. Edítalo o regéneralo antes de redactar.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn ghost" id="btnReSchema" disabled>Regenerar esquema</button>
+          <button type="button" class="btn primary" id="btnDraft" disabled>Redactar ensayo →</button>
+        </div>
+      </div>
+      <div id="schemaView" class="schema-view">
+        <div class="empty-state">
+          <div class="empty-mark">◆</div>
+          <h3>Aún no hay esquema</h3>
+          <p>Analiza el corpus en la pestaña anterior.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB COMPOSICIÓN -->
+    <section class="tab-panel" id="tab-composicion" data-screen-label="Tab · Composición">
+      <div class="panel-head">
+        <div>
+          <h2 class="display-h2">Composición</h2>
+          <p class="helper">Cada pieza es una sección del ensayo. Edita texto inline, reordena, elimina o regenera con IA.</p>
+        </div>
+        <div class="panel-actions">
+          <span class="comp-stats" id="compStats">— palabras · — pp A5</span>
+          <button type="button" class="btn ghost" id="btnAddPiece">+ Añadir pieza</button>
+        </div>
+      </div>
+      <div id="composition" class="composition-list">
+        <div class="empty-state">
+          <div class="empty-mark">◆</div>
+          <h3>Sin redactar todavía</h3>
+          <p>Vuelve a la pestaña <em>Esquema</em> y pulsa <em>Redactar ensayo</em>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB MAQUETA -->
+    <section class="tab-panel" id="tab-maqueta" data-screen-label="Tab · Maqueta A5">
+      <div class="panel-head">
+        <div>
+          <h2 class="display-h2">Maqueta A5 · vista previa</h2>
+          <p class="helper">Así saldrá el PDF. Pulsa <em>Imprimir A5</em> (o Ctrl/Cmd+P) y guarda como PDF en A5.</p>
+        </div>
+        <div class="panel-actions">
+          <span class="layout-label" id="layoutLabel">Maqueta: <strong>Clásica</strong></span>
+          <button type="button" class="btn ghost" id="btnExportHtml" disabled>Exportar HTML</button>
+          <button type="button" class="btn primary" id="btnPrint2" disabled>Imprimir A5</button>
+        </div>
+      </div>
+      <div id="a5Preview" class="a5-preview">
+        <div class="empty-state">
+          <div class="empty-mark">◆</div>
+          <h3>Sin maqueta todavía</h3>
+          <p>Redacta el ensayo primero.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============================================================
+     PRINT STAGE (oculto en pantalla, sólo al imprimir)
+     ============================================================ -->
+<div id="printStage" aria-hidden="true"></div>
+
+<!-- ============================================================
+     TOASTS
+     ============================================================ -->
+<div id="toasts" class="toasts"></div>
+
+<!-- ============================================================
+     SISTEMA MERIDIAN inline (para que funcione en file://)
+     ============================================================ -->
+<script>
+window.MERIDIAN_SYSTEM = {
+  brand: { name: "Meridian", claim: "LITERATURA NORTEAMERICANA · SIGLOS XX Y XXI" },
+  palette: {
+    paper: "#F4F1E8", paper2: "#EAE6DA", paper3: "#DDD8C8",
+    ink: "#1A1714", ink2: "#3A332B", ink3: "#6B5E50",
+    red: "#8B2D1A", red2: "#A64B35", ochre: "#C89F5E"
+  },
+  fonts: {
+    display: "Instrument Serif",
+    body:    "EB Garamond",
+    meta:    "Inter"
+  }
+};
+</script>
+
+<!-- App scripts (clásicos, sin módulos ES) -->
+<script src="ingest.js"></script>
+<script src="research.js"></script>
+<script src="synth.js"></script>
+<script src="layout.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
